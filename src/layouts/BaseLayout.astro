@@ -156,7 +156,7 @@ const identity = graph && { '@context': 'https://schema.org', '@graph': graph };
     <meta name="twitter:card" content="summary_large_image" />
     {identity && <script is:inline type="application/ld+json" set:html={JSON.stringify(identity)} />}
     <link rel="preconnect" href="https://github-contributions-api.jogruber.de" crossorigin />
-    <link rel="preconnect" href="https://ws.audioscrobbler.com" crossorigin />
+    <link rel="preconnect" href="https://api.listenbrainz.org" crossorigin />
     <link rel="preconnect" href={GOATCOUNTER} crossorigin />
     <!-- The background, header.webp and the two nav labels live in CSS, so without
          a preload the browser only discovers them after the stylesheet is parsed -->

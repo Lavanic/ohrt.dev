@@ -10,7 +10,8 @@ import { WEEKS, fetchDays, toCells, type Cell } from '../lib/contributions';
 import { fetchVisits, toDigits } from '../lib/goatcounter';
 import { faceSrc, STATUS_URL, STATUS_VIA, timeAgo, type Status } from '../lib/status';
 import { buildStatus } from '../lib/status-build';
-import { fetchTracksOnce, heading, type Track } from '../lib/lastfm';
+import { heading } from '../lib/listens';
+import { fetchTracksOnce } from '../lib/listens-build';
 
 interface Props {
   title?: string;
@@ -67,12 +68,7 @@ try {
 
 const statusFace = status && faceSrc(status.face);
 
-let tracks: Track[] = [];
-try {
-  tracks = await fetchTracksOnce();
-} catch (err) {
-  console.warn(`[lastfm] ${err}, hiding now playing until the browser loads it`);
-}
+const tracks = await fetchTracksOnce();
 const playedAt = tracks[0]?.playing ? Date.now() : (tracks[0]?.at ?? null);
 const trackHeading = tracks[0] && heading({ playing: false, at: playedAt }, Infinity);
 
@@ -435,7 +431,7 @@ try {
           </div>
         </main>
         <script>
-          import { fetchTracks, heading, type Track } from '../lib/lastfm';
+          import { fetchTracks, heading, type Track } from '../lib/listens';
 
           const LIVE_EVERY = 30_000;
           const IDLE_EVERY = 180_000;
