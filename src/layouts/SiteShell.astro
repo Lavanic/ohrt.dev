@@ -69,8 +69,8 @@ try {
 const statusFace = status && faceSrc(status.face);
 
 const tracks = await fetchTracksOnce();
-const playedAt = tracks[0]?.playing ? Date.now() : (tracks[0]?.at ?? null);
-const trackHeading = tracks[0] && heading({ playing: false, at: playedAt }, Infinity);
+// the page can sit in a cache for hours, so it never ships saying a song is playing. the browser finds that out itself
+const trackHeading = tracks[0] && heading({ playing: false, at: tracks[0].at ?? Date.now() });
 
 const REPO = 'https://github.com/Lavanic/ohrt.dev';
 let commits: { hash: string; date: string; subject: string }[] = [];
@@ -365,7 +365,7 @@ try {
               ),
             )}
           </div>
-          <section class="playing no-mobile" data-at={playedAt ?? undefined} hidden={tracks.length === 0}>
+          <section class="playing no-mobile" hidden={tracks.length === 0}>
             <h2 class="playing-title">
               <span class="playing-label">{trackHeading?.label}</span>
               <small class="playing-state">{trackHeading?.state}</small>
@@ -431,27 +431,21 @@ try {
           </div>
         </main>
         <script>
-          import { fetchTracks, heading, type Track } from '../lib/listens';
+          import { fetchTracks, follow, heading, type Track } from '../lib/listens';
 
-          const LIVE_EVERY = 30_000;
-          const IDLE_EVERY = 180_000;
+          const POLL_EVERY = 30_000;
           let tracks: Track[] = [];
           let tracksAt = 0;
-
-          const every = () => (tracks[0] && heading(tracks[0]).live ? LIVE_EVERY : IDLE_EVERY);
-
-          const paintHeading = (box: HTMLElement, track: Pick<Track, 'playing' | 'at'>) => {
-            const { live, label, state } = heading(track);
-            box.classList.toggle('is-live', live);
-            box.querySelector('.playing-label')!.textContent = label;
-            box.querySelector('.playing-state')!.textContent = state;
-          };
+          let stream: EventSource | undefined;
 
           const paintTracks = () => {
             const box = document.querySelector<HTMLElement>('.playing');
             const template = box?.querySelector<HTMLTemplateElement>('.playing-template');
             if (!box || !template || tracks.length === 0) return;
-            paintHeading(box, tracks[0]);
+            const { live, label, state } = heading(tracks[0]);
+            box.classList.toggle('is-live', live);
+            box.querySelector('.playing-label')!.textContent = label;
+            box.querySelector('.playing-state')!.textContent = state;
             box.querySelector('.playing-list')!.replaceChildren(
               ...tracks.map((t) => {
                 const li = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
@@ -464,29 +458,48 @@ try {
             box.hidden = false;
           };
 
-          const refresh = () => {
-            // offsetParent is null while the box is display: none (phones), so nothing polls for a hidden widget
-            if (document.querySelector<HTMLElement>('.playing')?.offsetParent === null) return;
-            if (document.hidden || Date.now() - tracksAt < every() - 5000) return;
+          const show = (latest: Track[]) => {
+            tracks = latest;
+            tracksAt = Date.now();
+            paintTracks();
+          };
+
+          // The slow way, for when the stream is down: ask once, and not again for half a minute.
+          const poll = () => {
+            if (Date.now() - tracksAt < POLL_EVERY - 5000) return;
             tracksAt = Date.now();
             fetchTracks()
-              .then((latest) => {
-                tracks = latest;
-                paintTracks();
-              })
+              .then(show)
               .catch(() => {});
           };
 
+          // One open connection that every song change comes down. It is only held while someone can see the box:
+          // offsetParent is null while the box is display: none (phones), and a tab in the background has no reader.
+          const sync = () => {
+            const seen = !document.hidden && document.querySelector<HTMLElement>('.playing')?.offsetParent != null;
+            if (!seen) {
+              stream?.close();
+              stream = undefined;
+              return;
+            }
+            if (stream) return;
+            stream = follow(show);
+            // the browser retries a dropped stream on its own, this fills the box in the meantime
+            stream.onerror = poll;
+          };
+
           document.addEventListener('astro:after-swap', paintTracks);
-          document.addEventListener('astro:page-load', () => {
-            const box = document.querySelector<HTMLElement>('.playing');
-            if (!box) return;
-            if (tracks.length === 0 && box.dataset.at)
-              paintHeading(box, { playing: false, at: Number(box.dataset.at) });
-            refresh();
-          });
-          document.addEventListener('visibilitychange', refresh);
-          setInterval(refresh, LIVE_EVERY);
+          document.addEventListener('astro:page-load', sync);
+          document.addEventListener('visibilitychange', sync);
+          setInterval(() => {
+            if (!stream || stream.readyState === EventSource.OPEN) return;
+            // A stream the server turned away is closed for good, the browser will not retry that one.
+            if (stream.readyState === EventSource.CLOSED) {
+              stream = undefined;
+              sync();
+            }
+            poll();
+          }, POLL_EVERY);
         </script>
         <aside class="box panel panel-right no-mobile" transition:persist="right-panel" transition:animate="none">
           <a
