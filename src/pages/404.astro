@@ -62,7 +62,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   @media (max-width: 1020px) {
     .notfound {
       width: 100%;
-      margin-top: 6vh;
+      margin-top: calc(var(--view, 100vh) * 0.06);
       min-height: calc(400px / var(--scale));
     }
 

@@ -73,10 +73,12 @@ const identity = graph && { '@context': 'https://schema.org', '@graph': graph };
         const BAR = 160;
         let width = 0;
         let view = 0;
+        let tall = 0;
         let fit = '';
         const apply = () => {
           html.style.setProperty('--fit', fit);
           if (view) html.style.setProperty('--view', view + 'px');
+          if (tall) html.style.setProperty('--tall', tall + 'px');
           html.setAttribute('data-fit', '');
         };
         // When a phone turns, iOS Safari keeps the text sizes it worked out from the old --fit.
@@ -92,8 +94,25 @@ const identity = graph && { '@context': 'https://schema.org', '@graph': graph };
           for (const [pane, top] of panes) pane.scrollTop = top;
           scrollTo(x, y);
         };
+        // how tall the backdrop has to be to never need resizing. a browser that slides its own
+        // bars away says so in 100lvh and the css covers that. an app's built-in browser has no
+        // such number, its view just grows, so there the backdrop covers the whole screen at once
+        const cover = () => {
+          const probe = document.createElement('div');
+          probe.style.cssText = 'position:fixed;height:100lvh';
+          html.appendChild(probe);
+          const lvh = probe.offsetHeight;
+          probe.remove();
+          if (lvh > innerHeight + 1) return innerHeight;
+          const [short, long] = [screen.width, screen.height].sort((a, b) => a - b);
+          return Math.max(innerHeight, innerWidth > innerHeight ? short : long);
+        };
         const measure = () => {
           if (html.clientWidth === width) {
+            if (tall && innerHeight > tall) {
+              tall = innerHeight;
+              apply();
+            }
             // in-app browsers (instagram) resize the whole view when their bars hide on scroll,
             // and the page stretched with it. keep the shortest height seen and never grow back
             if (innerHeight < view && view - innerHeight < BAR) {
@@ -105,6 +124,7 @@ const identity = graph && { '@context': 'https://schema.org', '@graph': graph };
           const turned = width !== 0;
           width = html.clientWidth;
           view = innerHeight;
+          tall = innerWidth > 1020 ? 0 : cover();
           const desktop = Math.min((innerHeight - PAGE_PADDING) / FOLD_HEIGHT, (MAX_WIDTH * width) / 960);
           const phone = (PHONE_SHARE * width) / 960;
           fit = (innerWidth > 1020 ? Math.max(FLOOR, desktop) : phone).toFixed(4);
@@ -356,6 +376,14 @@ const identity = graph && { '@context': 'https://schema.org', '@graph': graph };
     background-repeat: no-repeat;
     opacity: 0.6;
     z-index: -1;
+  }
+
+  /* A phone's view changes height as bars slide away, and a backdrop sized to it rescales
+     each time. --tall is a height it never outgrows, set by the fit script. */
+  @media (max-width: 1020px) {
+    body::before {
+      height: max(100lvh, var(--tall, 0px));
+    }
   }
 
   /* An upright phone or tablet only ever shows the middle of the background,
