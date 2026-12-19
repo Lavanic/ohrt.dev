@@ -94,6 +94,22 @@ const identity = graph && { '@context': 'https://schema.org', '@graph': graph };
           for (const [pane, top] of panes) pane.scrollTop = top;
           scrollTo(x, y);
         };
+        // the frozen height per width, kept for the tab's life. a page loaded after the bars have
+        // already slid away would measure the tall view and start out stretched
+        const seen = () => {
+          try {
+            return JSON.parse(sessionStorage.getItem('view')) || [];
+          } catch {
+            return [];
+          }
+        };
+        const keep = () => {
+          if (innerWidth > 1020) return;
+          try {
+            const rest = seen().filter(([w]) => w !== width);
+            sessionStorage.setItem('view', JSON.stringify([...rest, [width, view]].slice(-4)));
+          } catch {}
+        };
         // how tall the backdrop has to be to never need resizing. a browser that slides its own
         // bars away says so in 100lvh and the css covers that. an app's built-in browser has no
         // such number, its view just grows, so there the backdrop covers the whole screen at once
@@ -117,6 +133,7 @@ const identity = graph && { '@context': 'https://schema.org', '@graph': graph };
             // and the page stretched with it. keep the shortest height seen and never grow back
             if (innerHeight < view && view - innerHeight < BAR) {
               view = innerHeight;
+              keep();
               apply();
             }
             return;
@@ -124,6 +141,9 @@ const identity = graph && { '@context': 'https://schema.org', '@graph': graph };
           const turned = width !== 0;
           width = html.clientWidth;
           view = innerHeight;
+          const [, before] = seen().find(([w]) => w === width) || [];
+          if (before < view && view - before < BAR) view = before;
+          keep();
           tall = innerWidth > 1020 ? 0 : cover();
           const desktop = Math.min((innerHeight - PAGE_PADDING) / FOLD_HEIGHT, (MAX_WIDTH * width) / 960);
           const phone = (PHONE_SHARE * width) / 960;
