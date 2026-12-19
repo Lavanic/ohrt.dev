@@ -1482,7 +1482,8 @@ try {
 
     .fold {
       min-height: calc((100vh - var(--page-padding)) / var(--scale));
-      min-height: calc((100svh - var(--page-padding)) / var(--scale));
+      /* --view is the height the fit script froze, so a view that grows mid-scroll can't stretch the page */
+      min-height: calc((min(var(--view, 100svh), 100svh) - var(--page-padding)) / var(--scale));
     }
 
     .main-row {

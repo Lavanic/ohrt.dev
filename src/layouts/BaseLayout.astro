@@ -69,10 +69,14 @@ const identity = graph && { '@context': 'https://schema.org', '@graph': graph };
         const FLOOR = 0.7;
         const PHONE_SHARE = 0.88;
         const html = document.documentElement;
+        // a browser bar that slides away is about this tall. anything bigger is a keyboard
+        const BAR = 160;
         let width = 0;
+        let view = 0;
         let fit = '';
         const apply = () => {
           html.style.setProperty('--fit', fit);
+          if (view) html.style.setProperty('--view', view + 'px');
           html.setAttribute('data-fit', '');
         };
         // When a phone turns, iOS Safari keeps the text sizes it worked out from the old --fit.
@@ -89,9 +93,18 @@ const identity = graph && { '@context': 'https://schema.org', '@graph': graph };
           scrollTo(x, y);
         };
         const measure = () => {
-          if (html.clientWidth === width) return;
+          if (html.clientWidth === width) {
+            // in-app browsers (instagram) resize the whole view when their bars hide on scroll,
+            // and the page stretched with it. keep the shortest height seen and never grow back
+            if (innerHeight < view && view - innerHeight < BAR) {
+              view = innerHeight;
+              apply();
+            }
+            return;
+          }
           const turned = width !== 0;
           width = html.clientWidth;
+          view = innerHeight;
           const desktop = Math.min((innerHeight - PAGE_PADDING) / FOLD_HEIGHT, (MAX_WIDTH * width) / 960);
           const phone = (PHONE_SHARE * width) / 960;
           fit = (innerWidth > 1020 ? Math.max(FLOOR, desktop) : phone).toFixed(4);
