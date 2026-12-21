@@ -22,6 +22,10 @@ const buttons = buttonFiles.map((f) => ({ src: `/buttons/${f}`, link: BUTTON_LIN
 
 <SiteShell title="links - ohrt.dev" description="Cool stuff + where to find Oliver elsewhere.">
   <div class="links">
+    <p class="wip">
+      <img src="/stickers/warning.gif" width="20" height="20" alt="" />
+      This page is under construction
+    </p>
     <section class="elsewhere-row">
       <h2 class="section">Find me elsewhere:</h2>
       <ul class="elsewhere">
@@ -120,6 +124,20 @@ const buttons = buttonFiles.map((f) => ({ src: `/buttons/${f}`, link: BUTTON_LIN
 
   .elsewhere img {
     display: block;
+  }
+
+  .wip {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    margin-bottom: 0.8em;
+    color: #b2d1ff;
+  }
+
+  .wip img {
+    width: 1.7em;
+    height: 1.7em;
+    image-rendering: pixelated;
   }
 
   .credit {
