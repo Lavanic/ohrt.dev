@@ -6,9 +6,10 @@ interface Props {
   title: string;
   description?: string;
   noindex?: boolean;
+  shell?: boolean;
 }
 
-const { title, description = "Oliver's corner of the web.", noindex = false } = Astro.props;
+const { title, description = "Oliver's corner of the web.", noindex = false, shell = false } = Astro.props;
 
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = new URL('/images/og.jpg', Astro.site);
@@ -180,14 +181,16 @@ const identity = graph && { '@context': 'https://schema.org', '@graph': graph };
         crossorigin
       />
     ))}
-    <link
-      rel="preload"
-      as="font"
-      type="font/woff2"
-      href="/fonts/DSEG7Classic-Bold.woff2"
-      media="(min-width: 1021px)"
-      crossorigin
-    />
+    {shell && (
+      <link
+        rel="preload"
+        as="font"
+        type="font/woff2"
+        href="/fonts/DSEG7Classic-Bold.woff2"
+        media="(min-width: 1021px)"
+        crossorigin
+      />
+    )}
     <!-- Browser chrome color: works on Android Chrome + iOS Safari 15+ for address bar -->
     <meta name="theme-color" content="#202E46" />
     <meta name="color-scheme" content="only light" />
@@ -219,8 +222,8 @@ const identity = graph && { '@context': 'https://schema.org', '@graph': graph };
     <meta property="og:image:alt" content="ohrt.dev, with gears in place of the two O's" />
     <meta name="twitter:card" content="summary_large_image" />
     {identity && <script is:inline type="application/ld+json" set:html={JSON.stringify(identity)} />}
-    <link rel="preconnect" href="https://github-contributions-api.jogruber.de" crossorigin />
-    <link rel="preconnect" href="https://jukebox.ohrt.dev" crossorigin />
+    {shell && <link rel="preconnect" href="https://github-contributions-api.jogruber.de" crossorigin />}
+    {shell && <link rel="preconnect" href="https://jukebox.ohrt.dev" crossorigin />}
     <link rel="preconnect" href={GOATCOUNTER} crossorigin />
     <!-- The background, header.webp and the two nav labels live in CSS, so without
          a preload the browser only discovers them after the stylesheet is parsed -->
@@ -238,10 +241,14 @@ const identity = graph && { '@context': 'https://schema.org', '@graph': graph };
       type="image/avif"
       media="(max-width: 1020px) and (orientation: portrait)"
     />
-    <link rel="preload" as="image" href="/images/header.webp" fetchpriority="high" />
-    <link rel="preload" as="image" href="/images/nav_navigate.webp" fetchpriority="high" />
-    <link rel="preload" as="image" href="/images/nav_offsite.webp" fetchpriority="high" />
-    <link rel="preload" as="image" href="/images/gears_sheet.webp" fetchpriority="low" />
+    {shell && (
+      <Fragment>
+        <link rel="preload" as="image" href="/images/header.webp" fetchpriority="high" />
+        <link rel="preload" as="image" href="/images/nav_navigate.webp" fetchpriority="high" />
+        <link rel="preload" as="image" href="/images/nav_offsite.webp" fetchpriority="high" />
+        <link rel="preload" as="image" href="/images/gears_sheet.webp" fetchpriority="low" />
+      </Fragment>
+    )}
     <style is:inline data-astro-transition-persist="dseg7">
       @font-face {
         font-family: 'DSEG7';
