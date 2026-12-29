@@ -123,8 +123,21 @@ const identity = graph && { '@context': 'https://schema.org', '@graph': graph };
           const [short, long] = [screen.width, screen.height].sort((a, b) => a - b);
           return Math.max(innerHeight, innerWidth > innerHeight ? short : long);
         };
+        const scale = () => {
+          const desktop = Math.min((innerHeight - PAGE_PADDING) / FOLD_HEIGHT, (MAX_WIDTH * width) / 960);
+          const phone = (PHONE_SHARE * width) / 960;
+          return (innerWidth > 1020 ? Math.max(FLOOR, desktop) : phone).toFixed(4);
+        };
         const measure = () => {
           if (html.clientWidth === width) {
+            // on desktop the fit follows the window's height too
+            if (innerWidth > 1020) {
+              if (scale() !== fit) {
+                fit = scale();
+                apply();
+              }
+              return;
+            }
             if (tall && innerHeight > tall) {
               tall = innerHeight;
               apply();
@@ -145,9 +158,7 @@ const identity = graph && { '@context': 'https://schema.org', '@graph': graph };
           if (before < view && view - before < BAR) view = before;
           keep();
           tall = innerWidth > 1020 ? 0 : cover();
-          const desktop = Math.min((innerHeight - PAGE_PADDING) / FOLD_HEIGHT, (MAX_WIDTH * width) / 960);
-          const phone = (PHONE_SHARE * width) / 960;
-          fit = (innerWidth > 1020 ? Math.max(FLOOR, desktop) : phone).toFixed(4);
+          fit = scale();
           apply();
           if (turned && innerWidth <= 1020) restyle();
         };
