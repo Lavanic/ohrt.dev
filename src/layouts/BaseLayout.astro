@@ -319,7 +319,8 @@ const identity = graph && { '@context': 'https://schema.org', '@graph': graph };
       // The other pages are fetched ahead of a click, but only once this page has
       // everything it needs. Before, they shared the line with its images and fonts.
       // Done by hand because importing astro:prefetch here splits it into one more
-      // script file, and every script on the page then waits for that file.
+      // script file, and every script on the page then waits for that file. The
+      // router's own copy is switched off in astro.config.mjs.
       const warmed = new Set([location.pathname]);
       const warm = () => {
         const connection = (navigator as any).connection;
